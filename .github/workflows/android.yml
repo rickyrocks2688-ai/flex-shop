@@ -1,4 +1,5 @@
-name: Build Flex Shop Manager APK
+
+name: Flex Shop Manager Android APK
 
 on:
   workflow_dispatch:
@@ -11,13 +12,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -25,19 +21,30 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Install dependencies
-        run: npm install
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-      - name: Build web app
-        run: npm run build --if-present
-
-      - name: Install Capacitor Android
+      - name: Create Capacitor Project
         run: |
+          mkdir flex-build
+          cd flex-build
+          npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
+          mkdir www
+          cp -r ../index.html ../manifest.webmanifest ../sw.js ../icon-192.png ../icon-512.png www/
+
+      - name: Configure Capacitor
+        working-directory: flex-build
+        run: |
+          npx cap init "Flex Shop Manager" com.krishavitech.flexshop --web-dir www
           npx cap add android
 
-      - name: Build APK
+      - name: Build Android APK
+        working-directory: flex-build
         run: |
+          npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -45,5 +52,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FlexShopManager-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Flex-Shop-Manager-APK
+          path: flex-build/android/app/build/outputs/apk/debug/app-debug.apk
